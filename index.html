@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triagem de Inscrições Reginópolis</title>
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#f1f3f6; --card:#fff; --field:#fff; --ink:#1c2430; --muted:#66748a; --line:#dfe4ec;
+    --brand:#1f5f9e; --brand-solid:#1f5f9e; --on-solid:#fff;
+    --header-bg:#1f5f9e; --header-ink:#fff;
+    --accent:#0f7b53; --danger:#b3261e; --danger-line:#f0c9c6; --danger-bg:#fdf3f2;
+    --hover:#f7fafd; --thead:#f7f9fc; --chip-bg:#eef3f9; --chip-ink:#1f5f9e;
+    --ok-bg:#f2faf6; --ok-chip:#e0f2e9;
+    --toast-bg:#1c2430; --toast-ink:#fff; --vazio:#8b97a8;
+    --shadow:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.06);
+    --r:10px;
+  }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#111722; --card:#1a2130; --field:#141a27; --ink:#e6ebf3; --muted:#94a1b6; --line:#2c3648;
+    --brand:#7cb2ea; --brand-solid:#2f6fae; --on-solid:#fff;
+    --header-bg:#161e2c; --header-ink:#e6ebf3;
+    --accent:#4fc48c; --danger:#ef8f88; --danger-line:#57332f; --danger-bg:#2a1c1b;
+    --hover:#212a3b; --thead:#202939; --chip-bg:#22304a; --chip-ink:#9cc4ee;
+    --ok-bg:#172e26; --ok-chip:#1d3d31;
+    --toast-bg:#334059; --toast-ink:#eef2f8; --vazio:#6f7d92;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+
+  header.top{background:var(--header-bg);color:var(--header-ink);padding:18px 16px;box-shadow:var(--shadow)}
+  header.top .inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px}
+  header.top .tit{flex:1;min-width:0}
+  header.top h1{margin:0;font-size:19px;letter-spacing:.2px}
+  header.top p{margin:3px 0 0;font-size:13px;opacity:.85}
+  #tema,#btnSair{flex:none;background:rgba(255,255,255,.12);color:inherit;border:1px solid rgba(255,255,255,.25);
+        padding:7px 14px;font-size:13px;border-radius:999px}
+  #tema:hover,#btnSair:hover{background:rgba(255,255,255,.22)}
+  .sessao{display:flex;align-items:center;gap:8px;flex:none}
+  .sessao[hidden]{display:none}
+  #usuario{font-size:12px;opacity:.85}
+  @media(max-width:600px){#usuario{display:none}}
+  .login{max-width:420px;margin:40px auto 60px;padding:0 16px}
+  .login .f{margin-bottom:12px}
+  .erro{color:var(--danger);font-size:13px;margin:4px 0 0}
+  .carregando{text-align:center;color:var(--muted);margin:60px 16px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+        box-shadow:var(--shadow);padding:18px;margin-top:18px}
+  .card > h2{margin:0 0 14px;font-size:15px;text-transform:uppercase;letter-spacing:.6px;
+             color:var(--brand);border-bottom:2px solid var(--line);padding-bottom:8px}
+  .card > h2 small{float:right;text-transform:none;letter-spacing:0;font-size:12px;
+             font-weight:400;color:var(--muted)}
+
+  .grid{display:grid;gap:12px 14px;grid-template-columns:repeat(12,1fr)}
+  .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .f label{font-size:12px;font-weight:600;color:var(--muted)}
+  input[type=text],input[type=email],input[type=password],input[type=date],textarea{
+    padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--field);color:inherit;width:100%}
+  textarea{resize:vertical;min-height:64px}
+  input:focus,textarea:focus{outline:2px solid rgba(31,95,158,.35);border-color:var(--brand)}
+  .c3{grid-column:span 3}.c6{grid-column:span 6}.c12{grid-column:span 12}
+  @media(max-width:860px){.grid > *{grid-column:span 12 !important}}
+
+  .critwrap{margin-bottom:7px}
+  .crit{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border:1px solid var(--line);
+        border-radius:8px;cursor:pointer;transition:.12s;background:var(--card)}
+  .crit:hover{border-color:var(--brand);background:var(--hover)}
+  .crit input{margin-top:3px;width:17px;height:17px;accent-color:var(--brand);flex:none}
+  .crit .letra{flex:none;min-width:22px;font-weight:700;color:var(--brand)}
+  .crit span.txt{flex:1}
+  .crit.on{border-color:var(--accent);background:var(--ok-bg)}
+  .crit.on .letra{color:var(--accent)}
+
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  button{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid transparent;cursor:pointer}
+  .btn-primary{background:var(--brand-solid);color:var(--on-solid)}
+  .btn-primary:hover{filter:brightness(1.12)}
+  .btn-ghost{background:var(--card);border-color:var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--brand);color:var(--brand)}
+  .btn-danger{background:var(--card);border-color:var(--danger-line);color:var(--danger)}
+  .btn-danger:hover{background:var(--danger-bg)}
+  .contagem{margin-left:auto;font-size:14px;color:var(--muted)}
+  .contagem b{color:var(--accent)}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);background:var(--thead)}
+  tbody tr:hover{background:var(--hover)}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chip{background:var(--ok-chip);color:var(--accent);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:500;white-space:nowrap}
+  .chip b{font-weight:700;margin-right:2px}
+  .insc{white-space:nowrap;width:110px}
+  .quem{white-space:nowrap;font-size:13px;color:var(--muted)}
+  .acts{white-space:nowrap;text-align:right;width:150px}
+  .acts button{padding:4px 9px;font-size:12px;font-weight:600}
+  @media(max-width:600px){.chip{white-space:normal}.insc{width:auto}th,td{padding:8px 6px}
+    .acts{width:auto}.acts button{display:block;width:100%;margin:2px 0}}
+  .empty{padding:28px;text-align:center;color:var(--muted)}
+  .scroll{overflow-x:auto}
+
+  .hint{font-size:12px;color:var(--muted);margin:0 0 10px}
+  dialog{border:none;border-radius:12px;padding:0;box-shadow:0 20px 60px rgba(0,0,0,.45);max-width:720px;width:92%;
+         background:var(--card);color:var(--ink)}
+  dialog::backdrop{background:rgba(16,24,40,.45)}
+  .dlg{padding:22px}
+  .dlg h3{margin:0 0 12px;color:var(--brand);font-size:16px}
+  .dl{display:grid;grid-template-columns:190px 1fr;gap:6px 12px;font-size:14px}
+  .dl dt{color:var(--muted);font-weight:600}
+  .dl dd{margin:0}
+  @media(max-width:560px){.dl{grid-template-columns:1fr}.dl dt{margin-top:8px}}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:var(--toast-bg);color:var(--toast-ink);padding:10px 18px;border-radius:999px;font-size:14px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:99}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media print{
+    header.top,.bar,.acts,form.card,.noprint{display:none!important}
+    /* imprime sempre em claro, mesmo no modo noturno */
+    :root,:root[data-theme="dark"]{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--muted:#555;
+      --line:#bbb;--thead:#eee;--hover:#fff;--ok-chip:#eee;--accent:#000}
+    body{background:#fff;color:#000}
+    .card{box-shadow:none;border:none}
+  }
+</style>
+<script>
+  /* aplica o tema antes da página aparecer, para não piscar branco */
+  (function(){
+    var t;
+    try { t = localStorage.getItem('reg_tema'); } catch (e) {}
+    if (t !== 'dark' && t !== 'light'){
+      t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+</head>
+<body>
+<header class="top"><div class="inner">
+  <div class="tit">
+    <h1>Protocolo de Recebimento da Inscrição</h1>
+    <p>Prefeitura Municipal de Reginópolis/SP · Conferência de documentos</p>
+  </div>
+  <div class="sessao" id="sessao" hidden>
+    <span id="usuario"></span>
+    <button type="button" id="btnSair">Sair</button>
+  </div>
+  <button type="button" id="tema" title="Alternar entre modo claro e noturno">Modo noturno</button>
+</div></header>
+
+<p class="carregando" id="carregando">Carregando…</p>
+
+<div class="login" id="telaLogin" hidden>
+  <form class="card" id="formLogin" novalidate>
+    <h2>Entrar</h2>
+    <p class="hint">Use o e-mail e a senha liberados pela coordenação.</p>
+    <div class="f"><label for="loginEmail">E-mail</label>
+      <input type="email" id="loginEmail" autocomplete="username" inputmode="email"></div>
+    <div class="f"><label for="loginSenha">Senha</label>
+      <input type="password" id="loginSenha" autocomplete="current-password"></div>
+    <p class="erro" id="loginErro" hidden></p>
+    <div class="bar"><button type="submit" class="btn-primary" id="btnEntrar">Entrar</button></div>
+  </form>
+</div>
+
+<div class="wrap" id="app" hidden>
+
+<form class="card" id="form" autocomplete="off" novalidate>
+  <h2 id="formTitle">1. Dados do Protocolo</h2>
+  <div class="grid">
+    <div class="f c3"><label>Número da inscrição</label><input type="text" id="inscricao" inputmode="numeric" placeholder="000/2026"></div>
+    <div class="f c6"><label>Nome do candidato</label><input type="text" id="nome"></div>
+    <div class="f c3"><label>Data</label><input type="date" id="data"></div>
+  </div>
+
+  <h2 style="margin-top:22px">2. Documentação Recebida</h2>
+  <p class="hint">Marque os documentos apresentados pelo candidato.</p>
+  <div id="documentos"></div>
+
+  <div class="grid" style="margin-top:16px">
+    <div class="f c12"><label>Observações</label>
+      <textarea id="obs" placeholder="Anotações do atendimento, pendências de documentação…"></textarea></div>
+  </div>
+
+  <div class="bar">
+    <button type="submit" class="btn-primary" id="btnSalvar">Adicionar à lista</button>
+    <button type="button" class="btn-ghost" id="btnCancelar" hidden>Cancelar edição</button>
+    <button type="button" class="btn-ghost" id="btnLimpar">Limpar formulário</button>
+    <div class="contagem">Documentos marcados: <b id="contaDocs">0</b> de <span id="totalDocs">0</span></div>
+  </div>
+</form>
+
+<section class="card">
+  <h2>Lista de Inscrições <small id="totalFichas"></small></h2>
+  <div class="bar noprint" style="margin:0 0 12px">
+    <input type="text" id="busca" placeholder="Buscar por nome ou número da inscrição..." style="max-width:320px">
+    <button type="button" class="btn-ghost" id="btnCsv" title="Gera uma planilha que abre direto no Excel">Exportar Excel</button>
+    <button type="button" class="btn-ghost" id="btnBackup">Salvar backup</button>
+    <button type="button" class="btn-ghost" id="btnRestore">Importar backup</button>
+    <button type="button" class="btn-ghost" id="btnPrint">Imprimir lista</button>
+    <button type="button" class="btn-danger" id="btnZerar">Apagar tudo</button>
+    <input type="file" id="fileIn" accept=".json" hidden>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr>
+        <th>Inscrição</th><th>Nome do candidato</th><th>Documentos entregues</th><th>Cadastrado por</th><th class="acts noprint"></th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <div class="empty" id="vazio">Nenhuma ficha cadastrada ainda.</div>
+</section>
+
+</div>
+
+<dialog id="dlg"><div class="dlg">
+  <h3 id="dlgNome"></h3>
+  <dl class="dl" id="dlgBody"></dl>
+  <div class="bar"><button class="btn-primary" id="dlgFechar">Fechar</button></div>
+</div></dialog>
+
+<dialog id="dlgConf"><div class="dlg">
+  <h3>Confirmar</h3>
+  <p id="confMsg" style="margin:0"></p>
+  <div class="bar">
+    <button type="button" class="btn-danger" id="confSim">Confirmar</button>
+    <button type="button" class="btn-ghost" id="confNao">Cancelar</button>
+  </div>
+</div></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* documentos exigidos no edital de Reginópolis */
+const DOCUMENTOS = [
+  {id:'A', curto:'Documento com foto', txt:'Documento original com foto (RG, CNH ou documento oficial equivalente) do titular da inscrição (candidato) ou representante, que deve ser membro do mesmo Cadastro Único.'},
+  {id:'B', curto:'CadÚnico', txt:'Folha espelho do Cadastro Único (CadÚnico).'},
+  {id:'C', curto:'Residência 5 anos', txt:'Comprovantes de residência ininterrupta de, no mínimo, 5 (cinco) anos no Município de Reginópolis/SP, conforme o item 8.8 deste Edital.'},
+  {id:'D', curto:'Dependência econômica', txt:'Comprovação de dependência econômica de agregados, quando houver (item 5.11, alínea "h").'},
+  {id:'E', curto:'Laudo médico', txt:'Laudo médico atualizado, emitido há no máximo 24 (vinte e quatro) meses, contendo diagnóstico, Classificação Internacional de Doenças (CID), descrição da condição de saúde, quando aplicável, indicação do grau de comprometimento e das limitações enfrentadas pelo membro da família, assinatura e carimbo com o nº do registro no órgão de classe (quando aplicável).'},
+  {id:'F', curto:'Defesa Civil', txt:'Relatório da Defesa Civil (quando aplicável).'},
+  {id:'G', curto:'BO ou medida protetiva', txt:'Boletim de ocorrência ou medida protetiva, em caso de mulher vítima de violência doméstica (quando aplicável).'},
+  {id:'H', curto:'Autodeclaração povo originário', txt:'Autodeclaração como membro de povo originário, conforme modelo do Anexo II (quando aplicável).'}
+];
+
+const K_T = 'reg_tema';
+const ANO_FICHA = '2026';
+
+const $ = s => document.querySelector(s);
+const $$ = s => [].slice.call(document.querySelectorAll(s));
+
+let pessoas = [];
+let editId = null;
+
+/* ---------- banco de dados (Supabase) ---------- */
+const SB_URL = 'https://rsziwjbfiwmqgiirjjuk.supabase.co';
+const SB_KEY = 'sb_publishable_TUOsG-Kr1txIeht7Pc0QAA_4CpwuU3t';
+/* banco dividido com Dumont: tabelas e sessão de login próprias */
+const T_FICHAS = 'reginopolis_fichas', RPC_EQUIPE = 'eh_equipe_reginopolis';
+const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, {auth: {storageKey: 'sb-reginopolis-auth'}}) : null;
+let canal = null, usuarioAtual = null;
+
+const deDb = r => ({
+  id: r.id, inscricao: r.inscricao || '', nome: r.nome, data: r.data || '',
+  docs: r.docs || [], obs: r.obs || '', criadoEm: r.criado_em, criadoPorEmail: r.criado_por_email || ''
+});
+const paraDb = p => ({
+  inscricao: p.inscricao || '', nome: p.nome || '(sem nome)', data: p.data || null,
+  docs: p.docs || [], obs: p.obs || ''
+});
+/* usado ao importar backup: mantém o registro e a ordem de cadastro */
+const paraDbComId = p => Object.assign({id: p.id ? String(p.id) : undefined, criado_em: p.criadoEm || undefined}, paraDb(p));
+/* login sem o domínio, para caber na tabela */
+const loginCurto = e => (e || '').split('@')[0];
+
+function guardarLocal(p){
+  const i = pessoas.findIndex(x => x.id === p.id);
+  if (i > -1) pessoas[i] = p; else pessoas.push(p);
+}
+function falha(err, acao){
+  console.error(err);
+  toast('Não foi possível ' + (acao || 'salvar') + '. Verifique a internet e tente de novo.');
+}
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+/* confirmação própria, no lugar do confirm() do navegador */
+function perguntar(msg, rotuloSim){
+  return new Promise(resolve => {
+    $('#confMsg').textContent = msg;
+    $('#confSim').textContent = rotuloSim || 'Confirmar';
+    const fim = ok => () => { $('#dlgConf').close(); resolve(ok); };
+    $('#confSim').onclick = fim(true);
+    $('#confNao').onclick = fim(false);
+    $('#dlgConf').oncancel = fim(false);
+    $('#dlgConf').showModal();
+    $('#confNao').focus();
+  });
+}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dataBR = s => s ? s.split('-').reverse().join('/') : '—';
+const hojeISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+const hoje = () => new Date().toISOString().slice(0, 10);
+const docsDe = p => DOCUMENTOS.filter(d => (p.docs || []).indexOf(d.id) > -1);
+
+/* ---------- formulário ---------- */
+function renderDocumentos(){
+  $('#documentos').innerHTML = DOCUMENTOS.map(d =>
+    '<div class="critwrap"><label class="crit"><input type="checkbox" value="' + d.id + '">' +
+    '<span class="letra">' + d.id + ')</span><span class="txt">' + esc(d.txt) + '</span></label></div>').join('');
+  $$('#documentos .crit input').forEach(i => i.addEventListener('change', () => { sincronizar(i); contar(); }));
+  $('#totalDocs').textContent = DOCUMENTOS.length;
+}
+function sincronizar(input){ input.closest('.crit').classList.toggle('on', input.checked); }
+const docsMarcados = () => $$('#documentos .crit input:checked').map(i => i.value);
+const contar = () => { $('#contaDocs').textContent = docsMarcados().length; };
+
+function preencher(p){
+  $('#inscricao').value = p.inscricao || '';
+  $('#nome').value = p.nome || '';
+  $('#data').value = p.data || '';
+  $('#obs').value = p.obs || '';
+  $$('#documentos .crit input').forEach(i => { i.checked = (p.docs || []).indexOf(i.value) > -1; sincronizar(i); });
+  contar();
+}
+function limpar(){
+  editId = null;
+  ['inscricao','nome','obs'].forEach(id => { $('#' + id).value = ''; });
+  $('#data').value = hojeISO();
+  $$('#documentos .crit input').forEach(i => { i.checked = false; sincronizar(i); });
+  $('#formTitle').textContent = '1. Dados do Protocolo';
+  $('#btnSalvar').textContent = 'Adicionar à lista';
+  $('#btnCancelar').hidden = true;
+  contar();
+}
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const dados = {
+    inscricao: $('#inscricao').value.trim(),
+    nome: $('#nome').value.trim() || '(sem nome)',
+    data: $('#data').value,
+    obs: $('#obs').value.trim(),
+    docs: docsMarcados()
+  };
+  const btn = $('#btnSalvar');
+  btn.disabled = true;
+  try {
+    const q = editId
+      ? sb.from(T_FICHAS).update(paraDb(dados)).eq('id', editId)
+      : sb.from(T_FICHAS).insert(paraDb(dados));
+    const r = await q.select().single();
+    if (r.error) throw r.error;
+    guardarLocal(deDb(r.data));
+    toast(editId ? 'Ficha de ' + dados.nome + ' atualizada.' : dados.nome + ' adicionado(a) à lista.');
+    limpar(); renderTabela();
+    $('#form').scrollIntoView({behavior:'smooth', block:'start'});
+  } catch (err) {
+    falha(err, 'salvar a ficha');
+  } finally {
+    btn.disabled = false;
+  }
+});
+$('#btnLimpar').onclick = limpar;
+$('#btnCancelar').onclick = limpar;
+
+/* número da inscrição: digite só os números */
+$('#inscricao').addEventListener('input', () => {
+  const el = $('#inscricao');
+  const d = String(el.value).split('/')[0].replace(/\D/g, '').slice(0, 6);
+  el.value = d ? d + '/' + ANO_FICHA : '';
+  const p = el.value.indexOf('/');
+  if (p > -1) el.setSelectionRange(p, p);
+});
+$('#inscricao').addEventListener('blur', () => {
+  if (!/[0-9]/.test($('#inscricao').value)) $('#inscricao').value = '';
+});
+
+/* ---------- lista ---------- */
+function ordenados(){
+  return pessoas.slice().sort((a, b) =>
+    (a.criadoEm || '').localeCompare(b.criadoEm || '') ||
+    String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+}
+function renderTabela(){
+  const q = $('#busca').value.trim().toLowerCase();
+  const linhas = ordenados().filter(p => !q || [p.nome, p.inscricao].join(' ').toLowerCase().indexOf(q) > -1);
+
+  $('#vazio').style.display = linhas.length ? 'none' : 'block';
+  $('#vazio').textContent = pessoas.length ? 'Nenhum resultado para a busca.' : 'Nenhuma ficha cadastrada ainda.';
+  $('#totalFichas').textContent = pessoas.length ? pessoas.length + (pessoas.length === 1 ? ' ficha' : ' fichas') : '';
+
+  $('#tbody').innerHTML = linhas.map(p =>
+    '<tr>' +
+      '<td class="insc">' + esc(p.inscricao || '—') + '</td>' +
+      '<td><a href="#" data-ver="' + p.id + '" style="color:inherit;font-weight:600">' + esc(p.nome) + '</a></td>' +
+      '<td><div class="chips">' + (docsDe(p).map(d =>
+          '<span class="chip" title="' + esc(d.txt) + '"><b>' + d.id + '</b> ' + esc(d.curto) + '</span>').join('') ||
+          '<span style="color:var(--vazio)">—</span>') + '</div></td>' +
+      '<td class="quem">' + esc(loginCurto(p.criadoPorEmail) || '—') + '</td>' +
+      '<td class="acts noprint">' +
+        '<button type="button" class="btn-ghost" data-edit="' + p.id + '">Editar</button> ' +
+        '<button type="button" class="btn-danger" data-del="' + p.id + '">Excluir</button>' +
+      '</td></tr>').join('');
+}
+$('#busca').oninput = renderTabela;
+
+$('#tbody').addEventListener('click', e => {
+  const ver = e.target.closest('[data-ver]');
+  const ed  = e.target.closest('[data-edit]');
+  const del = e.target.closest('[data-del]');
+  if (ver){ e.preventDefault(); detalhes(ver.dataset.ver); }
+  if (ed){
+    const p = pessoas.find(x => x.id === ed.dataset.edit);
+    if (!p) return;
+    editId = p.id; preencher(p);
+    $('#formTitle').textContent = '1. Editando: ' + p.nome;
+    $('#btnSalvar').textContent = 'Salvar alterações';
+    $('#btnCancelar').hidden = false;
+    $('#form').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  if (del){
+    const p = pessoas.find(x => x.id === del.dataset.del);
+    if (!p) return;
+    perguntar('Excluir a ficha de "' + p.nome + '"?', 'Excluir').then(async ok => {
+      if (!ok) return;
+      const r = await sb.from(T_FICHAS).delete().eq('id', p.id);
+      if (r.error) return falha(r.error, 'excluir a ficha');
+      pessoas = pessoas.filter(x => x.id !== p.id);
+      if (editId === p.id) limpar();
+      renderTabela(); toast('Ficha excluída.');
+    });
+  }
+});
+
+function detalhes(id){
+  const p = pessoas.find(x => x.id === id);
+  if (!p) return;
+  $('#dlgNome').textContent = p.nome;
+  const linhas = [
+    ['Número da inscrição', p.inscricao],
+    ['Data', dataBR(p.data)],
+    ['Documentos marcados', docsDe(p).length + ' de ' + DOCUMENTOS.length],
+    ['Cadastrado por', p.criadoPorEmail],
+    ['Observações', p.obs]
+  ];
+  let html = linhas.map(l => '<dt>' + l[0] + '</dt><dd>' + esc(l[1] || '—') + '</dd>').join('');
+  html += '<dt>Documentos entregues</dt><dd>' +
+    (docsDe(p).map(d => '<b>' + d.id + ')</b> ' + esc(d.txt)).join('<br>') || '—') + '</dd>';
+  $('#dlgBody').innerHTML = html;
+  $('#dlg').showModal();
+}
+$('#dlgFechar').onclick = () => $('#dlg').close();
+
+/* ---------- exportar / backup ---------- */
+function baixar(nome, conteudo, tipo){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([conteudo], {type: tipo}));
+  a.download = nome; document.body.appendChild(a); a.click();
+  a.remove(); URL.revokeObjectURL(a.href);
+  toast('Arquivo ' + nome + ' baixado.');
+}
+
+$('#btnCsv').onclick = () => {
+  if (!pessoas.length) return toast('Nada para exportar.');
+  const head = ['Nº da inscrição','Nome do candidato','Data']
+    .concat(DOCUMENTOS.map(d => d.id + ') ' + d.curto))
+    .concat(['Cadastrado por','Observações']);
+  const linhas = ordenados().map(p =>
+    [p.inscricao, p.nome, dataBR(p.data)]
+      .concat(DOCUMENTOS.map(d => (p.docs || []).indexOf(d.id) > -1 ? 'X' : ''))
+      .concat([p.criadoPorEmail || '', p.obs]));
+  const csv = [head].concat(linhas)
+    .map(l => l.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  baixar('lista-reginopolis-' + hoje() + '.csv', '﻿' + csv, 'text/csv;charset=utf-8');
+};
+
+$('#btnBackup').onclick = () => baixar('backup-reginopolis-' + hoje() + '.json',
+  JSON.stringify({pessoas: pessoas}, null, 2), 'application/json');
+
+function aplicarBackup(texto){
+  let d;
+  try { d = JSON.parse(texto); } catch (e) { toast('O arquivo não é um backup válido.'); return; }
+  if (!d || !Array.isArray(d.pessoas)){ toast('O backup não tem a lista de fichas.'); return; }
+  perguntar('Importar ' + d.pessoas.length + ' ficha(s) do backup para a lista? Fichas que já estão na lista são atualizadas, as demais continuam como estão.', 'Importar')
+    .then(async ok => {
+      if (!ok) return;
+      const r = await sb.from(T_FICHAS).upsert(d.pessoas.map(paraDbComId), {defaultToNull: false});
+      if (r.error) return falha(r.error, 'importar o backup');
+      await carregar();
+      toast('Backup importado.');
+    });
+}
+$('#btnRestore').onclick = () => $('#fileIn').click();
+$('#fileIn').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => aplicarBackup(r.result);
+  r.readAsText(f);
+  e.target.value = '';
+};
+$('#btnPrint').onclick = () => window.print();
+$('#btnZerar').onclick = () => {
+  if (!pessoas.length) return toast('A lista já está vazia.');
+  perguntar('Apagar TODAS as ' + pessoas.length + ' fichas da lista compartilhada, para todos os usuários? Salve um backup antes. Esta ação não pode ser desfeita.', 'Apagar tudo')
+    .then(async ok => {
+      if (!ok) return;
+      const r = await sb.from(T_FICHAS).delete().not('id', 'is', null);
+      if (r.error) return falha(r.error, 'apagar a lista');
+      pessoas = []; limpar(); renderTabela(); toast('Lista apagada.');
+    });
+};
+
+/* ---------- modo claro / noturno ---------- */
+function aplicarTema(t){
+  document.documentElement.setAttribute('data-theme', t);
+  $('#tema').textContent = t === 'dark' ? 'Modo claro' : 'Modo noturno';
+  try { localStorage.setItem(K_T, t); } catch (e) {}
+}
+$('#tema').onclick = () =>
+  aplicarTema(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+$('#tema').textContent =
+  document.documentElement.getAttribute('data-theme') === 'dark' ? 'Modo claro' : 'Modo noturno';
+
+/* ---------- sincronização ---------- */
+/* o Supabase entrega no máximo 1000 linhas por pedido: busca de 1000 em 1000 até acabar */
+async function buscarFichas(){
+  const PAGINA = 1000;
+  let todas = [];
+  for (let de = 0; ; de += PAGINA){
+    const r = await sb.from(T_FICHAS).select('*').order('criado_em').order('id').range(de, de + PAGINA - 1);
+    if (r.error) return {error: r.error};
+    todas = todas.concat(r.data);
+    if (r.data.length < PAGINA) return {data: todas};
+  }
+}
+async function carregar(){
+  const r = await buscarFichas();
+  if (r.error) return falha(r.error, 'carregar a lista');
+  pessoas = r.data.map(deDb);
+  renderTabela();
+}
+function assinar(){
+  if (canal) return;
+  canal = sb.channel('triagem-reginopolis')
+    .on('postgres_changes', {event: '*', schema: 'public', table: T_FICHAS}, ev => {
+      if (ev.eventType === 'DELETE'){
+        const id = ev.old && ev.old.id;
+        pessoas = pessoas.filter(x => x.id !== id);
+        if (editId && editId === id){ limpar(); toast('A ficha em edição foi excluída por outro usuário.'); }
+      } else {
+        guardarLocal(deDb(ev.new));
+      }
+      renderTabela();
+    })
+    .subscribe();
+}
+
+function tela(qual){
+  $('#carregando').hidden = qual !== 'carregando';
+  $('#telaLogin').hidden = qual !== 'login';
+  $('#app').hidden = qual !== 'app';
+  $('#sessao').hidden = qual !== 'app';
+}
+function erroLogin(msg){
+  $('#loginErro').textContent = msg || '';
+  $('#loginErro').hidden = !msg;
+}
+async function entrarNoApp(session){
+  if (usuarioAtual === session.user.id) return;
+  const r = await sb.rpc(RPC_EQUIPE);
+  if (r.error){ tela('login'); erroLogin('Não foi possível conferir o acesso. Verifique a internet e tente de novo.'); return; }
+  if (!r.data){
+    const email = session.user.email;
+    await sb.auth.signOut();
+    tela('login');
+    erroLogin('O e-mail ' + email + ' não está autorizado. Peça para a coordenação liberar o acesso.');
+    return;
+  }
+  usuarioAtual = session.user.id;
+  $('#usuario').textContent = session.user.email;
+  erroLogin('');
+  tela('app');
+  await carregar();
+  assinar();
+}
+function sairDoApp(){
+  usuarioAtual = null;
+  if (canal){ sb.removeChannel(canal); canal = null; }
+  pessoas = []; limpar(); renderTabela();
+  tela('login');
+}
+
+$('#formLogin').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#loginEmail').value.trim(), senha = $('#loginSenha').value;
+  if (!email || !senha) return erroLogin('Preencha o e-mail e a senha.');
+  $('#btnEntrar').disabled = true; erroLogin('');
+  const r = await sb.auth.signInWithPassword({email: email, password: senha});
+  $('#btnEntrar').disabled = false;
+  if (r.error){
+    erroLogin(/invalid/i.test(r.error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar. Verifique a internet e tente de novo.');
+    return;
+  }
+  $('#loginSenha').value = '';
+});
+$('#btnSair').onclick = () => sb.auth.signOut();
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && usuarioAtual) carregar();
+});
+
+/* ---------- início ---------- */
+renderDocumentos();
+limpar();
+renderTabela();
+
+if (!sb){
+  $('#carregando').textContent = 'Não foi possível carregar o sistema. Verifique a internet e recarregue a página.';
+} else {
+  sb.auth.onAuthStateChange((ev, session) => {
+    /* chamadas ao banco fora do callback, como pede a biblioteca */
+    setTimeout(() => {
+      if (session) entrarNoApp(session);
+      else if (ev === 'SIGNED_OUT' || ev === 'INITIAL_SESSION') sairDoApp();
+    }, 0);
+  });
+}
+</script>
+</body>
+</html>
