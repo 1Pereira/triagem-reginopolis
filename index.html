@@ -60,7 +60,7 @@
   .grid{display:grid;gap:12px 14px;grid-template-columns:repeat(12,1fr)}
   .f{display:flex;flex-direction:column;gap:4px;min-width:0}
   .f label{font-size:12px;font-weight:600;color:var(--muted)}
-  input[type=text],input[type=email],input[type=password],input[type=date],textarea{
+  input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],textarea{
     padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--field);color:inherit;width:100%}
   textarea{resize:vertical;min-height:64px}
   input:focus,textarea:focus{outline:2px solid rgba(31,95,158,.35);border-color:var(--brand)}
@@ -95,6 +95,9 @@
   .chips{display:flex;flex-wrap:wrap;gap:4px}
   .chip{background:var(--ok-chip);color:var(--accent);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:500;white-space:nowrap}
   .chip b{font-weight:700;margin-right:2px}
+  .chip.fam{background:var(--chip-bg);color:var(--chip-ink)}
+  .sim-nao .crit{align-items:center;height:100%}
+  .qtds .f{justify-content:flex-end}
   .insc{white-space:nowrap;width:110px}
   .quem{white-space:nowrap;font-size:13px;color:var(--muted)}
   .acts{white-space:nowrap;text-align:right;width:150px}
@@ -181,6 +184,23 @@
   <p class="hint">Marque os documentos apresentados pelo candidato.</p>
   <div id="documentos"></div>
 
+  <h2 style="margin-top:22px">3. Composição Familiar</h2>
+  <p class="hint">Marque o que se aplica e informe as quantidades. Deixe em branco o que não foi informado.</p>
+  <div class="grid sim-nao">
+    <div class="c6"><label class="crit"><input type="checkbox" id="monoparental"><span class="txt">Família monoparental</span></label></div>
+    <div class="c6"><label class="crit"><input type="checkbox" id="rendaZero"><span class="txt">Renda zero</span></label></div>
+  </div>
+  <div class="grid qtds" style="margin-top:12px">
+    <div class="f c3"><label for="qCriancas">Crianças ou adolescentes na família</label>
+      <input type="number" id="qCriancas" min="0" step="1" inputmode="numeric"></div>
+    <div class="f c3"><label for="qIdosos">Idosos na família</label>
+      <input type="number" id="qIdosos" min="0" step="1" inputmode="numeric"></div>
+    <div class="f c3"><label for="qPcd">Pessoas com deficiência na família (incluindo TEA)</label>
+      <input type="number" id="qPcd" min="0" step="1" inputmode="numeric"></div>
+    <div class="f c3"><label for="qDoenca">Pessoas com doença crônica rara ou degenerativa</label>
+      <input type="number" id="qDoenca" min="0" step="1" inputmode="numeric"></div>
+  </div>
+
   <div class="grid" style="margin-top:16px">
     <div class="f c12"><label>Observações</label>
       <textarea id="obs" placeholder="Anotações do atendimento, pendências de documentação…"></textarea></div>
@@ -208,7 +228,7 @@
   <div class="scroll">
     <table>
       <thead><tr>
-        <th>Inscrição</th><th>Nome do candidato</th><th>Documentos entregues</th><th>Cadastrado por</th><th class="acts noprint"></th>
+        <th>Inscrição</th><th>Nome do candidato</th><th>Documentos entregues</th><th>Composição familiar</th><th>Cadastrado por</th><th class="acts noprint"></th>
       </tr></thead>
       <tbody id="tbody"></tbody>
     </table>
@@ -249,6 +269,15 @@ const DOCUMENTOS = [
   {id:'H', curto:'Autodeclaração povo originário', txt:'Autodeclaração como membro de povo originário, conforme modelo do Anexo II (quando aplicável).'}
 ];
 
+/* composição familiar: quantidades, em branco quando não informado */
+const QTDS = [
+  {id:'qCriancas', col:'qtd_criancas', rot:'Crianças ou adolescentes na família', curto:'Crianças/adolescentes'},
+  {id:'qIdosos', col:'qtd_idosos', rot:'Idosos na família', curto:'Idosos'},
+  {id:'qPcd', col:'qtd_pcd', rot:'Pessoas com deficiência na família (incluindo TEA)', curto:'PCD/TEA'},
+  {id:'qDoenca', col:'qtd_doenca_rara', rot:'Pessoas com doença crônica rara ou degenerativa', curto:'Doença rara'}
+];
+const qtd = v => (v === null || v === undefined || v === '') ? null : Math.max(0, parseInt(v, 10) || 0);
+
 const K_T = 'reg_tema';
 const ANO_FICHA = '2026';
 
@@ -266,14 +295,23 @@ const T_FICHAS = 'reginopolis_fichas', RPC_EQUIPE = 'eh_equipe_reginopolis';
 const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, {auth: {storageKey: 'sb-reginopolis-auth'}}) : null;
 let canal = null, usuarioAtual = null;
 
-const deDb = r => ({
-  id: r.id, inscricao: r.inscricao || '', nome: r.nome, data: r.data || '',
-  docs: r.docs || [], obs: r.obs || '', criadoEm: r.criado_em, criadoPorEmail: r.criado_por_email || ''
-});
-const paraDb = p => ({
-  inscricao: p.inscricao || '', nome: p.nome || '(sem nome)', data: p.data || null,
-  docs: p.docs || [], obs: p.obs || ''
-});
+const deDb = r => {
+  const p = {
+    id: r.id, inscricao: r.inscricao || '', nome: r.nome, data: r.data || '',
+    docs: r.docs || [], obs: r.obs || '', criadoEm: r.criado_em, criadoPorEmail: r.criado_por_email || '',
+    monoparental: r.monoparental === true, rendaZero: r.renda_zero === true
+  };
+  QTDS.forEach(q => { p[q.id] = qtd(r[q.col]); });
+  return p;
+};
+const paraDb = p => {
+  const r = {
+    inscricao: p.inscricao || '', nome: p.nome || '(sem nome)', data: p.data || null,
+    docs: p.docs || [], obs: p.obs || '', monoparental: !!p.monoparental, renda_zero: !!p.rendaZero
+  };
+  QTDS.forEach(q => { r[q.col] = qtd(p[q.id]); });
+  return r;
+};
 /* usado ao importar backup: mantém o registro e a ordem de cadastro */
 const paraDbComId = p => Object.assign({id: p.id ? String(p.id) : undefined, criado_em: p.criadoEm || undefined}, paraDb(p));
 /* login sem o domínio, para caber na tabela */
@@ -309,6 +347,14 @@ const dataBR = s => s ? s.split('-').reverse().join('/') : '—';
 const hojeISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
 const hoje = () => new Date().toISOString().slice(0, 10);
 const docsDe = p => DOCUMENTOS.filter(d => (p.docs || []).indexOf(d.id) > -1);
+const simNao = v => v ? 'Sim' : 'Não';
+function resumoFamilia(p){
+  const itens = [];
+  if (p.monoparental) itens.push('Monoparental');
+  if (p.rendaZero) itens.push('Renda zero');
+  QTDS.forEach(q => { if (p[q.id] > 0) itens.push(q.curto + ': ' + p[q.id]); });
+  return itens;
+}
 
 /* ---------- formulário ---------- */
 function renderDocumentos(){
@@ -321,6 +367,12 @@ function renderDocumentos(){
 function sincronizar(input){ input.closest('.crit').classList.toggle('on', input.checked); }
 const docsMarcados = () => $$('#documentos .crit input:checked').map(i => i.value);
 const contar = () => { $('#contaDocs').textContent = docsMarcados().length; };
+['#monoparental', '#rendaZero'].forEach(s => $(s).addEventListener('change', () => sincronizar($(s))));
+function lerFamilia(){
+  const f = {monoparental: $('#monoparental').checked, rendaZero: $('#rendaZero').checked};
+  QTDS.forEach(q => { f[q.id] = qtd($('#' + q.id).value); });
+  return f;
+}
 
 function preencher(p){
   $('#inscricao').value = p.inscricao || '';
@@ -328,13 +380,16 @@ function preencher(p){
   $('#data').value = p.data || '';
   $('#obs').value = p.obs || '';
   $$('#documentos .crit input').forEach(i => { i.checked = (p.docs || []).indexOf(i.value) > -1; sincronizar(i); });
+  $('#monoparental').checked = !!p.monoparental; sincronizar($('#monoparental'));
+  $('#rendaZero').checked = !!p.rendaZero; sincronizar($('#rendaZero'));
+  QTDS.forEach(q => { $('#' + q.id).value = p[q.id] == null ? '' : p[q.id]; });
   contar();
 }
 function limpar(){
   editId = null;
-  ['inscricao','nome','obs'].forEach(id => { $('#' + id).value = ''; });
+  ['inscricao','nome','obs'].concat(QTDS.map(q => q.id)).forEach(id => { $('#' + id).value = ''; });
   $('#data').value = hojeISO();
-  $$('#documentos .crit input').forEach(i => { i.checked = false; sincronizar(i); });
+  $$('#form .crit input').forEach(i => { i.checked = false; sincronizar(i); });
   $('#formTitle').textContent = '1. Dados do Protocolo';
   $('#btnSalvar').textContent = 'Adicionar à lista';
   $('#btnCancelar').hidden = true;
@@ -343,13 +398,13 @@ function limpar(){
 
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
-  const dados = {
+  const dados = Object.assign({
     inscricao: $('#inscricao').value.trim(),
     nome: $('#nome').value.trim() || '(sem nome)',
     data: $('#data').value,
     obs: $('#obs').value.trim(),
     docs: docsMarcados()
-  };
+  }, lerFamilia());
   const btn = $('#btnSalvar');
   btn.disabled = true;
   try {
@@ -404,6 +459,8 @@ function renderTabela(){
       '<td><div class="chips">' + (docsDe(p).map(d =>
           '<span class="chip" title="' + esc(d.txt) + '"><b>' + d.id + '</b> ' + esc(d.curto) + '</span>').join('') ||
           '<span style="color:var(--vazio)">—</span>') + '</div></td>' +
+      '<td><div class="chips">' + (resumoFamilia(p).map(t => '<span class="chip fam">' + esc(t) + '</span>').join('') ||
+          '<span style="color:var(--vazio)">—</span>') + '</div></td>' +
       '<td class="quem">' + esc(loginCurto(p.criadoPorEmail) || '—') + '</td>' +
       '<td class="acts noprint">' +
         '<button type="button" class="btn-ghost" data-edit="' + p.id + '">Editar</button> ' +
@@ -448,9 +505,12 @@ function detalhes(id){
     ['Número da inscrição', p.inscricao],
     ['Data', dataBR(p.data)],
     ['Documentos marcados', docsDe(p).length + ' de ' + DOCUMENTOS.length],
+    ['Família monoparental', simNao(p.monoparental)],
+    ['Renda zero', simNao(p.rendaZero)]
+  ].concat(QTDS.map(q => [q.rot, p[q.id] == null ? '' : String(p[q.id])])).concat([
     ['Cadastrado por', p.criadoPorEmail],
     ['Observações', p.obs]
-  ];
+  ]);
   let html = linhas.map(l => '<dt>' + l[0] + '</dt><dd>' + esc(l[1] || '—') + '</dd>').join('');
   html += '<dt>Documentos entregues</dt><dd>' +
     (docsDe(p).map(d => '<b>' + d.id + ')</b> ' + esc(d.txt)).join('<br>') || '—') + '</dd>';
@@ -472,10 +532,14 @@ $('#btnCsv').onclick = () => {
   if (!pessoas.length) return toast('Nada para exportar.');
   const head = ['Nº da inscrição','Nome do candidato','Data']
     .concat(DOCUMENTOS.map(d => d.id + ') ' + d.curto))
+    .concat(['Família monoparental','Renda zero'])
+    .concat(QTDS.map(q => q.rot))
     .concat(['Cadastrado por','Observações']);
   const linhas = ordenados().map(p =>
     [p.inscricao, p.nome, dataBR(p.data)]
       .concat(DOCUMENTOS.map(d => (p.docs || []).indexOf(d.id) > -1 ? 'X' : ''))
+      .concat([simNao(p.monoparental), simNao(p.rendaZero)])
+      .concat(QTDS.map(q => p[q.id] == null ? '' : p[q.id]))
       .concat([p.criadoPorEmail || '', p.obs]));
   const csv = [head].concat(linhas)
     .map(l => l.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
