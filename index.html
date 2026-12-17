@@ -60,10 +60,10 @@
   .grid{display:grid;gap:12px 14px;grid-template-columns:repeat(12,1fr)}
   .f{display:flex;flex-direction:column;gap:4px;min-width:0}
   .f label{font-size:12px;font-weight:600;color:var(--muted)}
-  input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],textarea{
+  input[type=text],input[type=email],input[type=password],input[type=date],select,textarea{
     padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--field);color:inherit;width:100%}
   textarea{resize:vertical;min-height:64px}
-  input:focus,textarea:focus{outline:2px solid rgba(31,95,158,.35);border-color:var(--brand)}
+  input:focus,select:focus,textarea:focus{outline:2px solid rgba(31,95,158,.35);border-color:var(--brand)}
   .c3{grid-column:span 3}.c6{grid-column:span 6}.c12{grid-column:span 12}
   @media(max-width:860px){.grid > *{grid-column:span 12 !important}}
 
@@ -76,6 +76,18 @@
   .crit span.txt{flex:1}
   .crit.on{border-color:var(--accent);background:var(--ok-bg)}
   .crit.on .letra{color:var(--accent)}
+
+  .sub{margin:6px 0 0 28px;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;
+       background:var(--hover);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
+  .sub[hidden]{display:none}
+  .sub .f{flex:1 1 200px}
+  .sub .f.larga{flex:2 1 300px}
+  .tipos{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}
+  .tipos label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:400;
+       color:var(--ink);border:1px solid var(--line);background:var(--card);
+       border-radius:999px;padding:4px 11px;cursor:pointer}
+  .tipos label:hover{border-color:var(--brand)}
+  .tipos input{width:15px;height:15px;accent-color:var(--brand);margin:0}
 
   .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
   button{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid transparent;cursor:pointer}
@@ -96,8 +108,6 @@
   .chip{background:var(--ok-chip);color:var(--accent);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:500;white-space:nowrap}
   .chip b{font-weight:700;margin-right:2px}
   .chip.fam{background:var(--chip-bg);color:var(--chip-ink)}
-  .sim-nao .crit{align-items:center;height:100%}
-  .qtds .f{justify-content:flex-end}
   .insc{white-space:nowrap;width:110px}
   .quem{white-space:nowrap;font-size:13px;color:var(--muted)}
   .acts{white-space:nowrap;text-align:right;width:150px}
@@ -185,21 +195,8 @@
   <div id="documentos"></div>
 
   <h2 style="margin-top:22px">3. Composição Familiar</h2>
-  <p class="hint">Marque o que se aplica e informe as quantidades. Deixe em branco o que não foi informado.</p>
-  <div class="grid sim-nao">
-    <div class="c6"><label class="crit"><input type="checkbox" id="monoparental"><span class="txt">Família monoparental</span></label></div>
-    <div class="c6"><label class="crit"><input type="checkbox" id="rendaZero"><span class="txt">Renda zero</span></label></div>
-  </div>
-  <div class="grid qtds" style="margin-top:12px">
-    <div class="f c3"><label for="qCriancas">Crianças ou adolescentes na família</label>
-      <input type="number" id="qCriancas" min="0" step="1" inputmode="numeric"></div>
-    <div class="f c3"><label for="qIdosos">Idosos na família</label>
-      <input type="number" id="qIdosos" min="0" step="1" inputmode="numeric"></div>
-    <div class="f c3"><label for="qPcd">Pessoas com deficiência na família (incluindo TEA)</label>
-      <input type="number" id="qPcd" min="0" step="1" inputmode="numeric"></div>
-    <div class="f c3"><label for="qDoenca">Pessoas com doença crônica rara ou degenerativa</label>
-      <input type="number" id="qDoenca" min="0" step="1" inputmode="numeric"></div>
-  </div>
+  <p class="hint">Marque as situações da família. Ao marcar, informe a quantidade quando houver.</p>
+  <div id="familia"></div>
 
   <div class="grid" style="margin-top:16px">
     <div class="f c12"><label>Observações</label>
@@ -269,14 +266,19 @@ const DOCUMENTOS = [
   {id:'H', curto:'Autodeclaração povo originário', txt:'Autodeclaração como membro de povo originário, conforme modelo do Anexo II (quando aplicável).'}
 ];
 
-/* composição familiar: quantidades, em branco quando não informado */
-const QTDS = [
-  {id:'qCriancas', col:'qtd_criancas', rot:'Crianças ou adolescentes na família', curto:'Crianças/adolescentes'},
-  {id:'qIdosos', col:'qtd_idosos', rot:'Idosos na família', curto:'Idosos'},
-  {id:'qPcd', col:'qtd_pcd', rot:'Pessoas com deficiência na família (incluindo TEA)', curto:'PCD/TEA'},
-  {id:'qDoenca', col:'qtd_doenca_rara', rot:'Pessoas com doença crônica rara ou degenerativa', curto:'Doença rara'}
+/* composição familiar: cada item é sim/não; a quantidade é opcional e 4 quer dizer 04 ou mais */
+const FAMILIA = [
+  {id:'monoparental', col:'monoparental', curto:'Monoparental', txt:'Família monoparental.'},
+  {id:'criancas', col:'tem_criancas', qtd:'qtd_criancas', curto:'Crianças/adolescentes', txt:'Possui criança ou adolescente na família.', rotQtd:'Crianças ou adolescentes na família'},
+  {id:'idosos', col:'tem_idosos', qtd:'qtd_idosos', curto:'Idosos', txt:'Membros da família idosos.', rotQtd:'Idosos na família'},
+  {id:'pcd', col:'tem_pcd', qtd:'qtd_pcd', tipos:true, curto:'PCD/TEA', txt:'Pessoa com deficiência na família (incluindo TEA).', rotQtd:'Pessoas com deficiência na família'},
+  {id:'doenca', col:'tem_doenca_rara', qtd:'qtd_doenca_rara', curto:'Doença rara', txt:'Pessoa com doença crônica rara ou degenerativa na família.', rotQtd:'Pessoas com doença crônica rara ou degenerativa'},
+  {id:'rendaZero', col:'renda_zero', curto:'Renda zero', txt:'Renda zero.'}
 ];
-const qtd = v => (v === null || v === undefined || v === '') ? null : Math.max(0, parseInt(v, 10) || 0);
+const QTD_OP = [[1, '01'], [2, '02'], [3, '03'], [4, '04 ou mais']];
+const TIPOS_PCD = ['Física', 'Mental', 'Espectro autista (TEA)'];
+const qtdTexto = n => { const o = QTD_OP.find(x => x[0] === n); return o ? o[1] : ''; };
+const qtd = v => { const n = parseInt(v, 10); return n >= 1 ? Math.min(n, 4) : null; };
 
 const K_T = 'reg_tema';
 const ANO_FICHA = '2026';
@@ -299,17 +301,24 @@ const deDb = r => {
   const p = {
     id: r.id, inscricao: r.inscricao || '', nome: r.nome, data: r.data || '',
     docs: r.docs || [], obs: r.obs || '', criadoEm: r.criado_em, criadoPorEmail: r.criado_por_email || '',
-    monoparental: r.monoparental === true, rendaZero: r.renda_zero === true
+    fam: {}, qtd: {}, tiposPcd: r.tipos_pcd || []
   };
-  QTDS.forEach(q => { p[q.id] = qtd(r[q.col]); });
+  FAMILIA.forEach(f => {
+    p.fam[f.id] = r[f.col] === true;
+    if (f.qtd) p.qtd[f.id] = qtd(r[f.qtd]);
+  });
   return p;
 };
 const paraDb = p => {
+  const fam = p.fam || {}, q = p.qtd || {};
   const r = {
     inscricao: p.inscricao || '', nome: p.nome || '(sem nome)', data: p.data || null,
-    docs: p.docs || [], obs: p.obs || '', monoparental: !!p.monoparental, renda_zero: !!p.rendaZero
+    docs: p.docs || [], obs: p.obs || '', tipos_pcd: fam.pcd ? (p.tiposPcd || []) : []
   };
-  QTDS.forEach(q => { r[q.col] = qtd(p[q.id]); });
+  FAMILIA.forEach(f => {
+    r[f.col] = !!fam[f.id];
+    if (f.qtd) r[f.qtd] = fam[f.id] ? qtd(q[f.id]) : null;
+  });
   return r;
 };
 /* usado ao importar backup: mantém o registro e a ordem de cadastro */
@@ -348,12 +357,17 @@ const hojeISO = () => { const d = new Date(); return new Date(d - d.getTimezoneO
 const hoje = () => new Date().toISOString().slice(0, 10);
 const docsDe = p => DOCUMENTOS.filter(d => (p.docs || []).indexOf(d.id) > -1);
 const simNao = v => v ? 'Sim' : 'Não';
+function detalheFamilia(p, f){
+  const partes = [];
+  if (f.tipos && (p.tiposPcd || []).length) partes.push(p.tiposPcd.join(', '));
+  if (f.qtd && p.qtd[f.id]) partes.push(qtdTexto(p.qtd[f.id]));
+  return partes.join(' · ');
+}
 function resumoFamilia(p){
-  const itens = [];
-  if (p.monoparental) itens.push('Monoparental');
-  if (p.rendaZero) itens.push('Renda zero');
-  QTDS.forEach(q => { if (p[q.id] > 0) itens.push(q.curto + ': ' + p[q.id]); });
-  return itens;
+  return FAMILIA.filter(f => p.fam[f.id]).map(f => {
+    const det = detalheFamilia(p, f);
+    return f.curto + (det ? ' (' + det + ')' : '');
+  });
 }
 
 /* ---------- formulário ---------- */
@@ -367,11 +381,36 @@ function renderDocumentos(){
 function sincronizar(input){ input.closest('.crit').classList.toggle('on', input.checked); }
 const docsMarcados = () => $$('#documentos .crit input:checked').map(i => i.value);
 const contar = () => { $('#contaDocs').textContent = docsMarcados().length; };
-['#monoparental', '#rendaZero'].forEach(s => $(s).addEventListener('change', () => sincronizar($(s))));
+function renderFamilia(){
+  $('#familia').innerHTML = FAMILIA.map((f, i) => {
+    let h = '<div class="critwrap"><label class="crit"><input type="checkbox" data-fam="' + f.id + '">' +
+      '<span class="letra">' + (i + 1) + '.</span><span class="txt">' + esc(f.txt) + '</span></label>';
+    if (f.qtd){
+      h += '<div class="sub" data-sub="' + f.id + '" hidden>';
+      if (f.tipos){
+        h += '<div class="f larga"><label>Tipo de deficiência</label><div class="tipos">' + TIPOS_PCD.map(t =>
+          '<label><input type="checkbox" data-tipo="pcd" value="' + esc(t) + '">' + esc(t) + '</label>').join('') + '</div></div>';
+      }
+      h += '<div class="f"><label>' + esc(f.rotQtd) + '</label><select data-qtd="' + f.id + '"><option value="">—</option>' +
+        QTD_OP.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select></div></div>';
+    }
+    return h + '</div>';
+  }).join('');
+  $$('#familia [data-fam]').forEach(i => i.addEventListener('change', () => sincronizarFamilia(i)));
+}
+function sincronizarFamilia(i){
+  sincronizar(i);
+  const sub = $('#familia [data-sub="' + i.dataset.fam + '"]');
+  if (sub) sub.hidden = !i.checked;
+}
 function lerFamilia(){
-  const f = {monoparental: $('#monoparental').checked, rendaZero: $('#rendaZero').checked};
-  QTDS.forEach(q => { f[q.id] = qtd($('#' + q.id).value); });
-  return f;
+  const r = {fam: {}, qtd: {}, tiposPcd: []};
+  FAMILIA.forEach(f => {
+    r.fam[f.id] = $('#familia [data-fam="' + f.id + '"]').checked;
+    if (f.qtd) r.qtd[f.id] = r.fam[f.id] ? qtd($('#familia [data-qtd="' + f.id + '"]').value) : null;
+  });
+  if (r.fam.pcd) r.tiposPcd = $$('#familia [data-tipo="pcd"]:checked').map(i => i.value);
+  return r;
 }
 
 function preencher(p){
@@ -380,16 +419,22 @@ function preencher(p){
   $('#data').value = p.data || '';
   $('#obs').value = p.obs || '';
   $$('#documentos .crit input').forEach(i => { i.checked = (p.docs || []).indexOf(i.value) > -1; sincronizar(i); });
-  $('#monoparental').checked = !!p.monoparental; sincronizar($('#monoparental'));
-  $('#rendaZero').checked = !!p.rendaZero; sincronizar($('#rendaZero'));
-  QTDS.forEach(q => { $('#' + q.id).value = p[q.id] == null ? '' : p[q.id]; });
+  FAMILIA.forEach(f => {
+    const i = $('#familia [data-fam="' + f.id + '"]');
+    i.checked = !!(p.fam || {})[f.id]; sincronizarFamilia(i);
+    if (f.qtd) $('#familia [data-qtd="' + f.id + '"]').value = (p.qtd || {})[f.id] || '';
+  });
+  $$('#familia [data-tipo="pcd"]').forEach(i => { i.checked = (p.tiposPcd || []).indexOf(i.value) > -1; });
   contar();
 }
 function limpar(){
   editId = null;
-  ['inscricao','nome','obs'].concat(QTDS.map(q => q.id)).forEach(id => { $('#' + id).value = ''; });
+  ['inscricao','nome','obs'].forEach(id => { $('#' + id).value = ''; });
   $('#data').value = hojeISO();
-  $$('#form .crit input').forEach(i => { i.checked = false; sincronizar(i); });
+  $$('#documentos .crit input').forEach(i => { i.checked = false; sincronizar(i); });
+  $$('#familia [data-fam]').forEach(i => { i.checked = false; sincronizarFamilia(i); });
+  $$('#familia select').forEach(s => { s.value = ''; });
+  $$('#familia [data-tipo]').forEach(i => { i.checked = false; });
   $('#formTitle').textContent = '1. Dados do Protocolo';
   $('#btnSalvar').textContent = 'Adicionar à lista';
   $('#btnCancelar').hidden = true;
@@ -504,10 +549,11 @@ function detalhes(id){
   const linhas = [
     ['Número da inscrição', p.inscricao],
     ['Data', dataBR(p.data)],
-    ['Documentos marcados', docsDe(p).length + ' de ' + DOCUMENTOS.length],
-    ['Família monoparental', simNao(p.monoparental)],
-    ['Renda zero', simNao(p.rendaZero)]
-  ].concat(QTDS.map(q => [q.rot, p[q.id] == null ? '' : String(p[q.id])])).concat([
+    ['Documentos marcados', docsDe(p).length + ' de ' + DOCUMENTOS.length]
+  ].concat(FAMILIA.map(f => {
+    const det = detalheFamilia(p, f);
+    return [f.txt.replace(/\.$/, ''), simNao(p.fam[f.id]) + (p.fam[f.id] && det ? ' (' + det + ')' : '')];
+  })).concat([
     ['Cadastrado por', p.criadoPorEmail],
     ['Observações', p.obs]
   ]);
@@ -532,14 +578,16 @@ $('#btnCsv').onclick = () => {
   if (!pessoas.length) return toast('Nada para exportar.');
   const head = ['Nº da inscrição','Nome do candidato','Data']
     .concat(DOCUMENTOS.map(d => d.id + ') ' + d.curto))
-    .concat(['Família monoparental','Renda zero'])
-    .concat(QTDS.map(q => q.rot))
+    .concat([].concat.apply([], FAMILIA.map(f => [f.txt.replace(/\.$/, '')]
+      .concat(f.tipos ? ['Tipo de deficiência'] : [])
+      .concat(f.qtd ? ['Qtd. ' + f.rotQtd.charAt(0).toLowerCase() + f.rotQtd.slice(1)] : []))))
     .concat(['Cadastrado por','Observações']);
   const linhas = ordenados().map(p =>
     [p.inscricao, p.nome, dataBR(p.data)]
       .concat(DOCUMENTOS.map(d => (p.docs || []).indexOf(d.id) > -1 ? 'X' : ''))
-      .concat([simNao(p.monoparental), simNao(p.rendaZero)])
-      .concat(QTDS.map(q => p[q.id] == null ? '' : p[q.id]))
+      .concat([].concat.apply([], FAMILIA.map(f => [simNao(p.fam[f.id])]
+        .concat(f.tipos ? [(p.tiposPcd || []).join(', ')] : [])
+        .concat(f.qtd ? [qtdTexto(p.qtd[f.id])] : []))))
       .concat([p.criadoPorEmail || '', p.obs]));
   const csv = [head].concat(linhas)
     .map(l => l.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
@@ -683,6 +731,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- início ---------- */
 renderDocumentos();
+renderFamilia();
 limpar();
 renderTabela();
 
