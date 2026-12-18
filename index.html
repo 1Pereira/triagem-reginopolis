@@ -74,8 +74,12 @@
   .crit input{margin-top:3px;width:17px;height:17px;accent-color:var(--brand);flex:none}
   .crit .letra{flex:none;min-width:22px;font-weight:700;color:var(--brand)}
   .crit span.txt{flex:1}
+  .crit .obs{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .crit .peso{flex:none;font-size:12px;font-weight:700;color:var(--brand);background:var(--chip-bg);
+        border-radius:999px;padding:2px 9px;white-space:nowrap}
   .crit.on{border-color:var(--accent);background:var(--ok-bg)}
   .crit.on .letra{color:var(--accent)}
+  .crit.on .peso{color:var(--accent);background:var(--ok-chip)}
 
   .sub{margin:6px 0 0 28px;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;
        background:var(--hover);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
@@ -99,6 +103,7 @@
   .btn-danger:hover{background:var(--danger-bg)}
   .contagem{margin-left:auto;font-size:14px;color:var(--muted)}
   .contagem b{color:var(--accent)}
+  .contagem .total{font-size:20px}
 
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
@@ -107,8 +112,10 @@
   .chips{display:flex;flex-wrap:wrap;gap:4px}
   .chip{background:var(--ok-chip);color:var(--accent);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:500;white-space:nowrap}
   .chip b{font-weight:700;margin-right:2px}
-  .chip.fam{background:var(--chip-bg);color:var(--chip-ink)}
+  .chip.crt{background:var(--chip-bg);color:var(--chip-ink)}
   .insc{white-space:nowrap;width:110px}
+  .pts{font-weight:700;color:var(--accent);text-align:center;width:90px;font-size:16px}
+  th.pts{font-size:11px;color:var(--muted)}
   .quem{white-space:nowrap;font-size:13px;color:var(--muted)}
   .acts{white-space:nowrap;text-align:right;width:150px}
   .acts button{padding:4px 9px;font-size:12px;font-weight:600}
@@ -135,7 +142,7 @@
     header.top,.bar,.acts,form.card,.noprint{display:none!important}
     /* imprime sempre em claro, mesmo no modo noturno */
     :root,:root[data-theme="dark"]{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--muted:#555;
-      --line:#bbb;--thead:#eee;--hover:#fff;--ok-chip:#eee;--accent:#000}
+      --line:#bbb;--thead:#eee;--hover:#fff;--ok-chip:#eee;--chip-bg:#eee;--chip-ink:#000;--accent:#000}
     body{background:#fff;color:#000}
     .card{box-shadow:none;border:none}
   }
@@ -156,7 +163,7 @@
 <header class="top"><div class="inner">
   <div class="tit">
     <h1>Protocolo de Recebimento da Inscrição</h1>
-    <p>Prefeitura Municipal de Reginópolis/SP · Conferência de documentos</p>
+    <p>Prefeitura Municipal de Reginópolis/SP · Conferência de documentos e pontuação</p>
   </div>
   <div class="sessao" id="sessao" hidden>
     <span id="usuario"></span>
@@ -190,13 +197,15 @@
     <div class="f c3"><label>Data</label><input type="date" id="data"></div>
   </div>
 
-  <h2 style="margin-top:22px">2. Documentação Recebida</h2>
-  <p class="hint">Marque os documentos apresentados pelo candidato.</p>
-  <div id="documentos"></div>
+  <h2 style="margin-top:22px">2. Documentos obrigatórios <small>titular da inscrição</small></h2>
+  <div id="docsObrig"></div>
 
-  <h2 style="margin-top:22px">3. Composição Familiar</h2>
-  <p class="hint">Marque as situações da família. Ao marcar, informe a quantidade quando houver.</p>
-  <div id="familia"></div>
+  <h2 style="margin-top:22px">3. Documentos complementares <small>quando aplicável</small></h2>
+  <div id="docsCompl"></div>
+
+  <h2 style="margin-top:22px">4. Critérios de priorização declarados <small>item 4.2, Retificação nº 01/2026</small></h2>
+  <p class="hint">Cada critério é pontuado uma única vez por núcleo familiar (item 4.3). A comprovação deve ser feita no ato da inscrição (item 4.4).</p>
+  <div id="criterios"></div>
 
   <div class="grid" style="margin-top:16px">
     <div class="f c12"><label>Observações</label>
@@ -204,28 +213,30 @@
   </div>
 
   <div class="bar">
-    <button type="submit" class="btn-primary" id="btnSalvar">Adicionar à lista</button>
+    <button type="submit" class="btn-primary" id="btnSalvar">Adicionar ao ranking</button>
     <button type="button" class="btn-ghost" id="btnCancelar" hidden>Cancelar edição</button>
     <button type="button" class="btn-ghost" id="btnLimpar">Limpar formulário</button>
-    <div class="contagem">Documentos marcados: <b id="contaDocs">0</b> de <span id="totalDocs">0</span></div>
+    <div class="contagem">Documentos: <b id="contaDocs">0</b> de <span id="totalDocs">0</span> ·
+      Pontuação: <b class="total" id="totalAtual">0</b> de <span id="totalMax">0</span></div>
   </div>
 </form>
 
 <section class="card">
-  <h2>Lista de Inscrições <small id="totalFichas"></small></h2>
+  <h2>Ranking de Prioridade <small id="totalFichas"></small></h2>
   <div class="bar noprint" style="margin:0 0 12px">
     <input type="text" id="busca" placeholder="Buscar por nome ou número da inscrição..." style="max-width:320px">
     <button type="button" class="btn-ghost" id="btnCsv" title="Gera uma planilha que abre direto no Excel">Exportar Excel</button>
     <button type="button" class="btn-ghost" id="btnBackup">Salvar backup</button>
     <button type="button" class="btn-ghost" id="btnRestore">Importar backup</button>
-    <button type="button" class="btn-ghost" id="btnPrint">Imprimir lista</button>
+    <button type="button" class="btn-ghost" id="btnPrint">Imprimir ranking</button>
     <button type="button" class="btn-danger" id="btnZerar">Apagar tudo</button>
     <input type="file" id="fileIn" accept=".json" hidden>
   </div>
   <div class="scroll">
     <table>
       <thead><tr>
-        <th>Inscrição</th><th>Nome do candidato</th><th>Documentos entregues</th><th>Composição familiar</th><th>Cadastrado por</th><th class="acts noprint"></th>
+        <th>Inscrição</th><th>Nome do candidato</th><th>Documentos entregues</th><th>Critérios atendidos</th>
+        <th class="pts">Pontuação</th><th>Cadastrado por</th><th class="acts noprint"></th>
       </tr></thead>
       <tbody id="tbody"></tbody>
     </table>
@@ -254,31 +265,36 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/* documentos exigidos no edital de Reginópolis */
+/* documentos do edital de Reginópolis (Retificação nº 01/2026) */
 const DOCUMENTOS = [
-  {id:'A', curto:'Documento com foto', txt:'Documento original com foto (RG, CNH ou documento oficial equivalente) do titular da inscrição (candidato) ou representante, que deve ser membro do mesmo Cadastro Único.'},
-  {id:'B', curto:'CadÚnico', txt:'Folha espelho do Cadastro Único (CadÚnico).'},
-  {id:'C', curto:'Residência 5 anos', txt:'Comprovantes de residência ininterrupta de, no mínimo, 5 (cinco) anos no Município de Reginópolis/SP, conforme o item 8.8 deste Edital.'},
-  {id:'D', curto:'Dependência econômica', txt:'Comprovação de dependência econômica de agregados, quando houver (item 5.11, alínea "h").'},
-  {id:'E', curto:'Laudo médico', txt:'Laudo médico atualizado, emitido há no máximo 24 (vinte e quatro) meses, contendo diagnóstico, Classificação Internacional de Doenças (CID), descrição da condição de saúde, quando aplicável, indicação do grau de comprometimento e das limitações enfrentadas pelo membro da família, assinatura e carimbo com o nº do registro no órgão de classe (quando aplicável).'},
-  {id:'F', curto:'Defesa Civil', txt:'Relatório da Defesa Civil (quando aplicável).'},
-  {id:'G', curto:'BO ou medida protetiva', txt:'Boletim de ocorrência ou medida protetiva, em caso de mulher vítima de violência doméstica (quando aplicável).'},
-  {id:'H', curto:'Autodeclaração povo originário', txt:'Autodeclaração como membro de povo originário, conforme modelo do Anexo II (quando aplicável).'}
+  {id:'A', grupo:'obrig', curto:'Documento com foto', txt:'Documento original com foto (RG, CNH ou documento oficial equivalente) do titular da inscrição (candidato) ou representante.', obs:'O representante deve ser membro do mesmo Cadastro Único.'},
+  {id:'B', grupo:'obrig', curto:'CadÚnico', txt:'Folha espelho do Cadastro Único (CadÚnico).'},
+  {id:'C', grupo:'obrig', curto:'Residência 5 anos', txt:'Comprovantes de residência ininterrupta de, no mínimo, 5 (cinco) anos no Município de Reginópolis/SP.', obs:'Conforme item 8.8 do Edital.'},
+  {id:'D', grupo:'compl', curto:'Dependência econômica', txt:'Comprovação de dependência econômica de agregados.', obs:'Item 5.11, alínea "h".'},
+  {id:'E', grupo:'compl', curto:'Laudo médico', txt:'Laudo médico atualizado, emitido há no máximo 24 (vinte e quatro) meses, contendo diagnóstico, CID, descrição da condição de saúde (quando aplicável), grau de comprometimento e limitações do membro da família, assinatura e carimbo com nº de registro no órgão de classe.', obs:'Para PcD, TEA, câncer ou doença rara crônica e degenerativa.'},
+  {id:'F', grupo:'compl', curto:'Defesa Civil', txt:'Relatório da Defesa Civil.', obs:'Para família residente em área de risco.'},
+  {id:'G', grupo:'compl', curto:'BO ou medida protetiva', txt:'Boletim de ocorrência ou medida protetiva.', obs:'Em caso de mulher vítima de violência doméstica.'},
+  {id:'H', grupo:'compl', curto:'Autodeclaração povo originário', txt:'Autodeclaração como membro de povo originário.', obs:'Conforme modelo do Anexo II.'}
 ];
 
-/* composição familiar: cada item é sim/não; a quantidade é opcional e 4 quer dizer 04 ou mais */
-const FAMILIA = [
-  {id:'monoparental', col:'monoparental', curto:'Monoparental', txt:'Família monoparental.'},
-  {id:'criancas', col:'tem_criancas', qtd:'qtd_criancas', curto:'Crianças/adolescentes', txt:'Possui criança ou adolescente na família.', rotQtd:'Crianças ou adolescentes na família'},
-  {id:'idosos', col:'tem_idosos', qtd:'qtd_idosos', curto:'Idosos', txt:'Membros da família idosos.', rotQtd:'Idosos na família'},
-  {id:'pcd', col:'tem_pcd', qtd:'qtd_pcd', tipos:true, curto:'PCD/TEA', txt:'Pessoa com deficiência na família (incluindo TEA).', rotQtd:'Pessoas com deficiência na família'},
-  {id:'doenca', col:'tem_doenca_rara', qtd:'qtd_doenca_rara', curto:'Doença rara', txt:'Pessoa com doença crônica rara ou degenerativa na família.', rotQtd:'Pessoas com doença crônica rara ou degenerativa'},
-  {id:'rendaZero', col:'renda_zero', curto:'Renda zero', txt:'Renda zero.'}
+/* critérios do item 4.2; cada um conta uma vez por núcleo familiar (item 4.3) */
+const CRITERIOS = [
+  {id:'4.2.1', pts:15, curto:'Renda zero', txt:'Renda zero (desconsiderados os benefícios do item 5.5).', comp:'Folha espelho do CadÚnico'},
+  {id:'4.2.2', pts:15, curto:'Emergência ou deslocamento', txt:'Situação de emergência ou calamidade reconhecida por Portaria, ou deslocamento involuntário em razão de obras públicas.', comp:'Documento oficial do órgão responsável'},
+  {id:'4.2.3', pts:10, curto:'Área de risco', txt:'Residente em área de risco geológico, hidrológico ou estrutural.', comp:'Relatório da Defesa Civil (F)'},
+  {id:'4.2.4', pts:15, curto:'Violência doméstica', txt:'Mulher vítima de violência doméstica e familiar.', comp:'Boletim de ocorrência ou medida protetiva vigente (G)'},
+  {id:'4.2.5', pts:10, curto:'Mulher responsável', txt:'Mulher responsável pela unidade familiar no CadÚnico.', comp:'Folha espelho do CadÚnico'},
+  {id:'4.2.6', pts:10, curto:'PcD ou doença rara', txt:'Pessoa com deficiência (física, mental ou espectro autista), ou pessoa com câncer ou doença rara crônica e degenerativa.', comp:'Laudo médico atualizado (E)', tipos:true, col:'qtd_pcd'},
+  {id:'4.2.7', pts:5, curto:'Pessoa idosa', txt:'Pessoa idosa (60 anos ou mais).', comp:'Documento com foto / CadÚnico', col:'qtd_idosos'},
+  {id:'4.2.8', pts:5, curto:'Criança ou adolescente', txt:'Criança ou adolescente (0 a 17 anos).', comp:'Certidão de nascimento ou documento com foto / CadÚnico', col:'qtd_criancas'},
+  {id:'4.2.9', pts:10, curto:'Vulnerabilidade social', txt:'Situação de vulnerabilidade ou risco social (SUAS).', comp:'Atestado da Assistência Social (CRAS/CREAS)'},
+  {id:'4.2.10', pts:5, curto:'Comunidade tradicional', txt:'Integrante de comunidade tradicional, quilombola ou povo indígena.', comp:'Autodeclaração, Anexo II (H)'}
 ];
 const QTD_OP = [[1, '01'], [2, '02'], [3, '03'], [4, '04 ou mais']];
-const TIPOS_PCD = ['Física', 'Mental', 'Espectro autista (TEA)'];
+const TIPOS_PCD = ['Física', 'Mental', 'Espectro autista', 'Câncer ou doença rara'];
 const qtdTexto = n => { const o = QTD_OP.find(x => x[0] === n); return o ? o[1] : ''; };
 const qtd = v => { const n = parseInt(v, 10); return n >= 1 ? Math.min(n, 4) : null; };
+const PONTOS_MAX = CRITERIOS.reduce((t, c) => t + c.pts, 0);
 
 const K_T = 'reg_tema';
 const ANO_FICHA = '2026';
@@ -301,24 +317,19 @@ const deDb = r => {
   const p = {
     id: r.id, inscricao: r.inscricao || '', nome: r.nome, data: r.data || '',
     docs: r.docs || [], obs: r.obs || '', criadoEm: r.criado_em, criadoPorEmail: r.criado_por_email || '',
-    fam: {}, qtd: {}, tiposPcd: r.tipos_pcd || []
+    criterios: r.criterios || [], qtd: {}, tiposPcd: r.tipos_pcd || []
   };
-  FAMILIA.forEach(f => {
-    p.fam[f.id] = r[f.col] === true;
-    if (f.qtd) p.qtd[f.id] = qtd(r[f.qtd]);
-  });
+  CRITERIOS.forEach(c => { if (c.col) p.qtd[c.id] = qtd(r[c.col]); });
   return p;
 };
 const paraDb = p => {
-  const fam = p.fam || {}, q = p.qtd || {};
+  const crit = p.criterios || [], q = p.qtd || {};
   const r = {
     inscricao: p.inscricao || '', nome: p.nome || '(sem nome)', data: p.data || null,
-    docs: p.docs || [], obs: p.obs || '', tipos_pcd: fam.pcd ? (p.tiposPcd || []) : []
+    docs: p.docs || [], obs: p.obs || '', criterios: crit,
+    tipos_pcd: crit.indexOf('4.2.6') > -1 ? (p.tiposPcd || []) : []
   };
-  FAMILIA.forEach(f => {
-    r[f.col] = !!fam[f.id];
-    if (f.qtd) r[f.qtd] = fam[f.id] ? qtd(q[f.id]) : null;
-  });
+  CRITERIOS.forEach(c => { if (c.col) r[c.col] = crit.indexOf(c.id) > -1 ? qtd(q[c.id]) : null; });
   return r;
 };
 /* usado ao importar backup: mantém o registro e a ordem de cadastro */
@@ -356,60 +367,66 @@ const dataBR = s => s ? s.split('-').reverse().join('/') : '—';
 const hojeISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
 const hoje = () => new Date().toISOString().slice(0, 10);
 const docsDe = p => DOCUMENTOS.filter(d => (p.docs || []).indexOf(d.id) > -1);
-const simNao = v => v ? 'Sim' : 'Não';
-function detalheFamilia(p, f){
+const criteriosDe = p => CRITERIOS.filter(c => (p.criterios || []).indexOf(c.id) > -1);
+const pontos = p => criteriosDe(p).reduce((t, c) => t + c.pts, 0);
+const ptLabel = n => n + (n === 1 ? ' pt' : ' pts');
+function detalheCriterio(p, c){
   const partes = [];
-  if (f.tipos && (p.tiposPcd || []).length) partes.push(p.tiposPcd.join(', '));
-  if (f.qtd && p.qtd[f.id]) partes.push(qtdTexto(p.qtd[f.id]));
+  if (c.tipos && (p.tiposPcd || []).length) partes.push(p.tiposPcd.join(', '));
+  if (c.col && p.qtd[c.id]) partes.push(qtdTexto(p.qtd[c.id]) + (p.qtd[c.id] === 1 ? ' membro' : ' membros'));
   return partes.join(' · ');
-}
-function resumoFamilia(p){
-  return FAMILIA.filter(f => p.fam[f.id]).map(f => {
-    const det = detalheFamilia(p, f);
-    return f.curto + (det ? ' (' + det + ')' : '');
-  });
 }
 
 /* ---------- formulário ---------- */
+function itemDoc(d){
+  return '<div class="critwrap"><label class="crit"><input type="checkbox" data-doc="' + d.id + '">' +
+    '<span class="letra">' + d.id + ')</span><span class="txt">' + esc(d.txt) +
+    (d.obs ? '<span class="obs">' + esc(d.obs) + '</span>' : '') + '</span></label></div>';
+}
 function renderDocumentos(){
-  $('#documentos').innerHTML = DOCUMENTOS.map(d =>
-    '<div class="critwrap"><label class="crit"><input type="checkbox" value="' + d.id + '">' +
-    '<span class="letra">' + d.id + ')</span><span class="txt">' + esc(d.txt) + '</span></label></div>').join('');
-  $$('#documentos .crit input').forEach(i => i.addEventListener('change', () => { sincronizar(i); contar(); }));
+  $('#docsObrig').innerHTML = DOCUMENTOS.filter(d => d.grupo === 'obrig').map(itemDoc).join('');
+  $('#docsCompl').innerHTML = DOCUMENTOS.filter(d => d.grupo === 'compl').map(itemDoc).join('');
+  $$('[data-doc]').forEach(i => i.addEventListener('change', () => { sincronizar(i); contar(); }));
   $('#totalDocs').textContent = DOCUMENTOS.length;
 }
-function sincronizar(input){ input.closest('.crit').classList.toggle('on', input.checked); }
-const docsMarcados = () => $$('#documentos .crit input:checked').map(i => i.value);
-const contar = () => { $('#contaDocs').textContent = docsMarcados().length; };
-function renderFamilia(){
-  $('#familia').innerHTML = FAMILIA.map((f, i) => {
-    let h = '<div class="critwrap"><label class="crit"><input type="checkbox" data-fam="' + f.id + '">' +
-      '<span class="letra">' + (i + 1) + '.</span><span class="txt">' + esc(f.txt) + '</span></label>';
-    if (f.qtd){
-      h += '<div class="sub" data-sub="' + f.id + '" hidden>';
-      if (f.tipos){
-        h += '<div class="f larga"><label>Tipo de deficiência</label><div class="tipos">' + TIPOS_PCD.map(t =>
+function renderCriterios(){
+  $('#criterios').innerHTML = CRITERIOS.map(c => {
+    let h = '<div class="critwrap"><label class="crit"><input type="checkbox" data-crit="' + c.id + '">' +
+      '<span class="letra">' + c.id + '</span><span class="txt">' + esc(c.txt) +
+      '<span class="obs">Comprovação: ' + esc(c.comp) + '</span></span>' +
+      '<span class="peso">' + ptLabel(c.pts) + '</span></label>';
+    if (c.col){
+      h += '<div class="sub" data-sub="' + c.id + '" hidden>';
+      if (c.tipos){
+        h += '<div class="f larga"><label>Tipo</label><div class="tipos">' + TIPOS_PCD.map(t =>
           '<label><input type="checkbox" data-tipo="pcd" value="' + esc(t) + '">' + esc(t) + '</label>').join('') + '</div></div>';
       }
-      h += '<div class="f"><label>' + esc(f.rotQtd) + '</label><select data-qtd="' + f.id + '"><option value="">—</option>' +
+      h += '<div class="f"><label>Nº de membros</label><select data-qtd="' + c.id + '"><option value="">—</option>' +
         QTD_OP.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select></div></div>';
     }
     return h + '</div>';
   }).join('');
-  $$('#familia [data-fam]').forEach(i => i.addEventListener('change', () => sincronizarFamilia(i)));
+  $$('[data-crit]').forEach(i => i.addEventListener('change', () => { sincronizarCriterio(i); contar(); }));
+  $('#totalMax').textContent = PONTOS_MAX;
 }
-function sincronizarFamilia(i){
+function sincronizar(input){ input.closest('.crit').classList.toggle('on', input.checked); }
+function sincronizarCriterio(i){
   sincronizar(i);
-  const sub = $('#familia [data-sub="' + i.dataset.fam + '"]');
+  const sub = $('[data-sub="' + i.dataset.crit + '"]');
   if (sub) sub.hidden = !i.checked;
 }
-function lerFamilia(){
-  const r = {fam: {}, qtd: {}, tiposPcd: []};
-  FAMILIA.forEach(f => {
-    r.fam[f.id] = $('#familia [data-fam="' + f.id + '"]').checked;
-    if (f.qtd) r.qtd[f.id] = r.fam[f.id] ? qtd($('#familia [data-qtd="' + f.id + '"]').value) : null;
+const docsMarcados = () => $$('[data-doc]:checked').map(i => i.dataset.doc);
+const criteriosMarcados = () => $$('[data-crit]:checked').map(i => i.dataset.crit);
+const contar = () => {
+  $('#contaDocs').textContent = docsMarcados().length;
+  $('#totalAtual').textContent = pontos({criterios: criteriosMarcados()});
+};
+function lerCriterios(){
+  const r = {criterios: criteriosMarcados(), qtd: {}, tiposPcd: []};
+  CRITERIOS.forEach(c => {
+    if (c.col) r.qtd[c.id] = r.criterios.indexOf(c.id) > -1 ? qtd($('[data-qtd="' + c.id + '"]').value) : null;
   });
-  if (r.fam.pcd) r.tiposPcd = $$('#familia [data-tipo="pcd"]:checked').map(i => i.value);
+  if (r.criterios.indexOf('4.2.6') > -1) r.tiposPcd = $$('[data-tipo="pcd"]:checked').map(i => i.value);
   return r;
 }
 
@@ -418,25 +435,22 @@ function preencher(p){
   $('#nome').value = p.nome || '';
   $('#data').value = p.data || '';
   $('#obs').value = p.obs || '';
-  $$('#documentos .crit input').forEach(i => { i.checked = (p.docs || []).indexOf(i.value) > -1; sincronizar(i); });
-  FAMILIA.forEach(f => {
-    const i = $('#familia [data-fam="' + f.id + '"]');
-    i.checked = !!(p.fam || {})[f.id]; sincronizarFamilia(i);
-    if (f.qtd) $('#familia [data-qtd="' + f.id + '"]').value = (p.qtd || {})[f.id] || '';
-  });
-  $$('#familia [data-tipo="pcd"]').forEach(i => { i.checked = (p.tiposPcd || []).indexOf(i.value) > -1; });
+  $$('[data-doc]').forEach(i => { i.checked = (p.docs || []).indexOf(i.dataset.doc) > -1; sincronizar(i); });
+  $$('[data-crit]').forEach(i => { i.checked = (p.criterios || []).indexOf(i.dataset.crit) > -1; sincronizarCriterio(i); });
+  $$('[data-qtd]').forEach(s => { s.value = (p.qtd || {})[s.dataset.qtd] || ''; });
+  $$('[data-tipo="pcd"]').forEach(i => { i.checked = (p.tiposPcd || []).indexOf(i.value) > -1; });
   contar();
 }
 function limpar(){
   editId = null;
   ['inscricao','nome','obs'].forEach(id => { $('#' + id).value = ''; });
   $('#data').value = hojeISO();
-  $$('#documentos .crit input').forEach(i => { i.checked = false; sincronizar(i); });
-  $$('#familia [data-fam]').forEach(i => { i.checked = false; sincronizarFamilia(i); });
-  $$('#familia select').forEach(s => { s.value = ''; });
-  $$('#familia [data-tipo]').forEach(i => { i.checked = false; });
+  $$('[data-doc]').forEach(i => { i.checked = false; sincronizar(i); });
+  $$('[data-crit]').forEach(i => { i.checked = false; sincronizarCriterio(i); });
+  $$('[data-qtd]').forEach(s => { s.value = ''; });
+  $$('[data-tipo]').forEach(i => { i.checked = false; });
   $('#formTitle').textContent = '1. Dados do Protocolo';
-  $('#btnSalvar').textContent = 'Adicionar à lista';
+  $('#btnSalvar').textContent = 'Adicionar ao ranking';
   $('#btnCancelar').hidden = true;
   contar();
 }
@@ -449,7 +463,7 @@ $('#form').addEventListener('submit', async e => {
     data: $('#data').value,
     obs: $('#obs').value.trim(),
     docs: docsMarcados()
-  }, lerFamilia());
+  }, lerCriterios());
   const btn = $('#btnSalvar');
   btn.disabled = true;
   try {
@@ -459,7 +473,8 @@ $('#form').addEventListener('submit', async e => {
     const r = await q.select().single();
     if (r.error) throw r.error;
     guardarLocal(deDb(r.data));
-    toast(editId ? 'Ficha de ' + dados.nome + ' atualizada.' : dados.nome + ' adicionado(a) à lista.');
+    toast(editId ? 'Ficha de ' + dados.nome + ' atualizada.'
+                 : dados.nome + ' adicionado(a) com ' + ptLabel(pontos(dados)) + '.');
     limpar(); renderTabela();
     $('#form').scrollIntoView({behavior:'smooth', block:'start'});
   } catch (err) {
@@ -483,9 +498,11 @@ $('#inscricao').addEventListener('blur', () => {
   if (!/[0-9]/.test($('#inscricao').value)) $('#inscricao').value = '';
 });
 
-/* ---------- lista ---------- */
+/* ---------- ranking ---------- */
+/* maior pontuação primeiro; empate fica com quem foi cadastrado antes */
 function ordenados(){
   return pessoas.slice().sort((a, b) =>
+    pontos(b) - pontos(a) ||
     (a.criadoEm || '').localeCompare(b.criadoEm || '') ||
     String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
 }
@@ -504,8 +521,12 @@ function renderTabela(){
       '<td><div class="chips">' + (docsDe(p).map(d =>
           '<span class="chip" title="' + esc(d.txt) + '"><b>' + d.id + '</b> ' + esc(d.curto) + '</span>').join('') ||
           '<span style="color:var(--vazio)">—</span>') + '</div></td>' +
-      '<td><div class="chips">' + (resumoFamilia(p).map(t => '<span class="chip fam">' + esc(t) + '</span>').join('') ||
-          '<span style="color:var(--vazio)">—</span>') + '</div></td>' +
+      '<td><div class="chips">' + (criteriosDe(p).map(c => {
+          const det = detalheCriterio(p, c);
+          return '<span class="chip crt" title="' + esc(c.txt) + '"><b>' + c.id + '</b> ' + esc(c.curto) +
+                 (det ? ' (' + esc(det) + ')' : '') + '</span>';
+        }).join('') || '<span style="color:var(--vazio)">—</span>') + '</div></td>' +
+      '<td class="pts">' + pontos(p) + '</td>' +
       '<td class="quem">' + esc(loginCurto(p.criadoPorEmail) || '—') + '</td>' +
       '<td class="acts noprint">' +
         '<button type="button" class="btn-ghost" data-edit="' + p.id + '">Editar</button> ' +
@@ -545,21 +566,21 @@ $('#tbody').addEventListener('click', e => {
 function detalhes(id){
   const p = pessoas.find(x => x.id === id);
   if (!p) return;
-  $('#dlgNome').textContent = p.nome;
+  $('#dlgNome').textContent = p.nome + ' · ' + ptLabel(pontos(p)) + ' de ' + PONTOS_MAX;
   const linhas = [
     ['Número da inscrição', p.inscricao],
     ['Data', dataBR(p.data)],
-    ['Documentos marcados', docsDe(p).length + ' de ' + DOCUMENTOS.length]
-  ].concat(FAMILIA.map(f => {
-    const det = detalheFamilia(p, f);
-    return [f.txt.replace(/\.$/, ''), simNao(p.fam[f.id]) + (p.fam[f.id] && det ? ' (' + det + ')' : '')];
-  })).concat([
+    ['Documentos marcados', docsDe(p).length + ' de ' + DOCUMENTOS.length],
     ['Cadastrado por', p.criadoPorEmail],
     ['Observações', p.obs]
-  ]);
+  ];
   let html = linhas.map(l => '<dt>' + l[0] + '</dt><dd>' + esc(l[1] || '—') + '</dd>').join('');
   html += '<dt>Documentos entregues</dt><dd>' +
     (docsDe(p).map(d => '<b>' + d.id + ')</b> ' + esc(d.txt)).join('<br>') || '—') + '</dd>';
+  html += '<dt>Critérios atendidos</dt><dd>' + (criteriosDe(p).map(c => {
+    const det = detalheCriterio(p, c);
+    return '<b>' + c.id + '</b> ' + esc(c.txt) + (det ? ' (' + esc(det) + ')' : '') + ' <b>(' + ptLabel(c.pts) + ')</b>';
+  }).join('<br>') || '—') + '</dd>';
   $('#dlgBody').innerHTML = html;
   $('#dlg').showModal();
 }
@@ -576,22 +597,25 @@ function baixar(nome, conteudo, tipo){
 
 $('#btnCsv').onclick = () => {
   if (!pessoas.length) return toast('Nada para exportar.');
-  const head = ['Nº da inscrição','Nome do candidato','Data']
+  const head = ['Posição','Nº da inscrição','Nome do candidato','Data']
     .concat(DOCUMENTOS.map(d => d.id + ') ' + d.curto))
-    .concat([].concat.apply([], FAMILIA.map(f => [f.txt.replace(/\.$/, '')]
-      .concat(f.tipos ? ['Tipo de deficiência'] : [])
-      .concat(f.qtd ? ['Qtd. ' + f.rotQtd.charAt(0).toLowerCase() + f.rotQtd.slice(1)] : []))))
-    .concat(['Cadastrado por','Observações']);
-  const linhas = ordenados().map(p =>
-    [p.inscricao, p.nome, dataBR(p.data)]
+    .concat([].concat.apply([], CRITERIOS.map(c => [c.id + ' ' + c.curto + ' (' + c.pts + 'pt)']
+      .concat(c.tipos ? [c.id + ' Tipo'] : [])
+      .concat(c.col ? [c.id + ' Nº de membros'] : []))))
+    .concat(['Pontuação','Cadastrado por','Observações']);
+  const linhas = ordenados().map((p, i) =>
+    [(i + 1) + 'º', p.inscricao, p.nome, dataBR(p.data)]
       .concat(DOCUMENTOS.map(d => (p.docs || []).indexOf(d.id) > -1 ? 'X' : ''))
-      .concat([].concat.apply([], FAMILIA.map(f => [simNao(p.fam[f.id])]
-        .concat(f.tipos ? [(p.tiposPcd || []).join(', ')] : [])
-        .concat(f.qtd ? [qtdTexto(p.qtd[f.id])] : []))))
-      .concat([p.criadoPorEmail || '', p.obs]));
+      .concat([].concat.apply([], CRITERIOS.map(c => {
+        const tem = (p.criterios || []).indexOf(c.id) > -1;
+        return [tem ? 'X' : '']
+          .concat(c.tipos ? [tem ? (p.tiposPcd || []).join(', ') : ''] : [])
+          .concat(c.col ? [tem ? qtdTexto(p.qtd[c.id]) : ''] : []);
+      })))
+      .concat([pontos(p), p.criadoPorEmail || '', p.obs]));
   const csv = [head].concat(linhas)
     .map(l => l.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
-  baixar('lista-reginopolis-' + hoje() + '.csv', '﻿' + csv, 'text/csv;charset=utf-8');
+  baixar('ranking-reginopolis-' + hoje() + '.csv', '\ufeff' + csv, 'text/csv;charset=utf-8');
 };
 
 $('#btnBackup').onclick = () => baixar('backup-reginopolis-' + hoje() + '.json',
@@ -601,7 +625,7 @@ function aplicarBackup(texto){
   let d;
   try { d = JSON.parse(texto); } catch (e) { toast('O arquivo não é um backup válido.'); return; }
   if (!d || !Array.isArray(d.pessoas)){ toast('O backup não tem a lista de fichas.'); return; }
-  perguntar('Importar ' + d.pessoas.length + ' ficha(s) do backup para a lista? Fichas que já estão na lista são atualizadas, as demais continuam como estão.', 'Importar')
+  perguntar('Importar ' + d.pessoas.length + ' ficha(s) do backup para o ranking? Fichas que já estão no ranking são atualizadas, as demais continuam como estão.', 'Importar')
     .then(async ok => {
       if (!ok) return;
       const r = await sb.from(T_FICHAS).upsert(d.pessoas.map(paraDbComId), {defaultToNull: false});
@@ -620,13 +644,13 @@ $('#fileIn').onchange = e => {
 };
 $('#btnPrint').onclick = () => window.print();
 $('#btnZerar').onclick = () => {
-  if (!pessoas.length) return toast('A lista já está vazia.');
-  perguntar('Apagar TODAS as ' + pessoas.length + ' fichas da lista compartilhada, para todos os usuários? Salve um backup antes. Esta ação não pode ser desfeita.', 'Apagar tudo')
+  if (!pessoas.length) return toast('O ranking já está vazio.');
+  perguntar('Apagar TODAS as ' + pessoas.length + ' fichas do ranking compartilhado, para todos os usuários? Salve um backup antes. Esta ação não pode ser desfeita.', 'Apagar tudo')
     .then(async ok => {
       if (!ok) return;
       const r = await sb.from(T_FICHAS).delete().not('id', 'is', null);
-      if (r.error) return falha(r.error, 'apagar a lista');
-      pessoas = []; limpar(); renderTabela(); toast('Lista apagada.');
+      if (r.error) return falha(r.error, 'apagar o ranking');
+      pessoas = []; limpar(); renderTabela(); toast('Ranking apagado.');
     });
 };
 
@@ -655,7 +679,7 @@ async function buscarFichas(){
 }
 async function carregar(){
   const r = await buscarFichas();
-  if (r.error) return falha(r.error, 'carregar a lista');
+  if (r.error) return falha(r.error, 'carregar o ranking');
   pessoas = r.data.map(deDb);
   renderTabela();
 }
@@ -731,7 +755,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- início ---------- */
 renderDocumentos();
-renderFamilia();
+renderCriterios();
 limpar();
 renderTabela();
 
